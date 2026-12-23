@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ContextCue</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+  :root {
+    --bg: #f4f6f9; --panel: #ffffff; --ink: #14202e; --mute: #5d6b7c; --line: #dde3ea; --field: #f4f6f9;
+    --accent: #0b5fd1; --accent-ink: #ffffff; --ok: #0f7a55; --warn: #a45f00; --bad: #b3322a;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e141b; --panel: #161e28; --ink: #e8edf3; --mute: #93a1b2; --line: #263240; --field: #0e141b;
+      --accent: #6aa3ff; --accent-ink: #0b1220; --ok: #46d19e; --warn: #f0b04c; --bad: #ff8178; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); padding: 20px max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+  h1 { font: 600 24px/1.2 var(--font-head); margin: 0; } h2 { font: 600 17px/1.3 var(--font-head); margin: 0 0 4px; }
+  p { margin: 0; } .mute { color: var(--mute); font-size: 13.5px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .top { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 14px; }
+  label { display: block; font-size: 12.5px; color: var(--mute); margin: 12px 0 4px; }
+  input[type=text], input[type=password], input[type=number], textarea, select {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; }
+  textarea { min-height: 80px; resize: vertical; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 500; }
+  button.ok { color: var(--ok); border-color: var(--ok); } button.no { color: var(--bad); border-color: var(--bad); }
+  button:disabled { opacity: .55; cursor: progress; }
+  .file span { display: inline-block; padding: 8px 14px; border: 1px dashed var(--accent); color: var(--accent); border-radius: 8px; cursor: pointer; font-weight: 500; }
+  .file input { position: absolute; opacity: 0; width: 1px; height: 1px; } .file input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--mute); }
+  .chip.on { color: var(--ok); border-color: var(--ok); }
+  #login { max-width: 360px; margin: 12vh auto 0; }
+  .err { color: var(--bad); font-size: 13.5px; min-height: 20px; margin-top: 8px; }
+  #msg { font-size: 13.5px; color: var(--mute); min-height: 20px; }
+  .vid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .vid a { color: var(--accent); font-weight: 500; overflow-wrap: anywhere; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); margin: 4px 4px 0 0; }
+  .tag.risk { color: var(--bad); border-color: var(--bad); }
+  .score { font: 600 20px/1 var(--font-head); text-align: right; font-variant-numeric: tabular-nums; }
+  .st { font-size: 12.5px; text-align: right; } .st.approved { color: var(--ok); } .st.rejected { color: var(--bad); } .st.pending { color: var(--warn); }
+  .acts { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; } .acts button { padding: 5px 12px; font-size: 13.5px; }
+  .filters { display: grid; grid-template-columns: 1fr 160px; gap: 10px; margin-top: 10px; }
+  .note { border-left: 3px solid var(--warn); padding: 8px 12px; background: var(--field); border-radius: 0 8px 8px 0; font-size: 13.5px; margin-top: 12px; }
+  code { font-size: 12.5px; background: var(--field); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<section id="login" class="panel" hidden>
+  <h1>ContextCue</h1>
+  <p class="mute" style="margin-top:4px">Sign in to manage your YouTube placements.</p>
+  <form id="lform">
+    <label for="lu">Login ID</label><input type="text" id="lu" autocomplete="username" required>
+    <label for="lp">Password</label><input type="password" id="lp" autocomplete="current-password" required>
+    <div class="row"><button class="primary" type="submit">Sign in</button></div>
+    <div class="err" id="lerr" role="alert"></div>
+  </form>
+</section>
+
+<div id="app" class="wrap" hidden>
+  <header class="top">
+    <div><h1>ContextCue</h1><p class="mute">Choose the YouTube content and context your ads run on.</p></div>
+    <div class="row" style="margin:0"><span class="chip" id="aichip"></span><button id="logout">Sign out</button></div>
+  </header>
+
+  <section class="panel">
+    <div class="top">
+      <div style="flex:1;min-width:200px"><label for="camp" style="margin-top:0">Campaign</label><select id="camp"></select></div>
+      <div class="row" style="margin:18px 0 0"><button id="newc">New campaign</button><button class="no" id="delc">Delete</button><span class="mute" id="saved"></span></div>
+    </div>
+    <label for="cname">Campaign name</label><input type="text" id="cname">
+  </section>
+
+  <section class="panel">
+    <h2>1. Your list and rules</h2>
+    <p class="mute">Upload a CSV, Word (.docx) or text file with your YouTube links, your context rules, or both. Or paste it below. Lines like <code>target: fitness, nutrition</code>, <code>exclude: violence</code>, <code>min safety: 70</code> fill in the rules. Every YouTube video or channel link becomes a placement.</p>
+    <div class="row">
+      <label class="file" style="margin:0"><input type="file" id="file" multiple accept=".csv,.txt,.docx,.md"><span>Upload file(s)</span></label>
+      <button id="addpaste">Add pasted text</button>
+    </div>
+    <textarea id="paste" placeholder="https://www.youtube.com/watch?v=XXXXXXXXXXX | Optional title | context" style="margin-top:10px"></textarea>
+    <div class="grid">
+      <div><label for="brand">Brand</label><input type="text" id="brand"></div>
+      <div><label for="product">Product</label><input type="text" id="product"></div>
+      <div><label for="target">Contexts to target</label><input type="text" id="target" placeholder="fitness, nutrition"></div>
+      <div><label for="exclude">Contexts to avoid</label><input type="text" id="exclude" placeholder="violence, adult, politics"></div>
+      <div><label for="minSafety">Minimum brand-safety score (0-100)</label><input type="number" id="minSafety" min="0" max="100"></div>
+    </div>
+    <label for="notes">Notes for the analysis</label><textarea id="notes" style="min-height:60px"></textarea>
+    <div id="msg" role="status" style="margin-top:8px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Score and review</h2>
+    <p class="mute" id="scoredesc"></p>
+    <div class="row">
+      <button id="titles">Fetch video titles</button>
+      <button class="primary" id="score">Score new items</button>
+      <button id="rescore">Re-score all</button>
+      <button class="ok" id="apall">Approve all passing</button>
+    </div>
+    <div class="filters">
+      <input type="text" id="q" placeholder="Search title, channel or context" aria-label="Search">
+      <select id="fstat" aria-label="Filter by status"><option value="">All</option><option>pending</option><option>approved</option><option>rejected</option></select>
+    </div>
+    <div id="list" style="margin-top:6px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Export for Google Ads</h2>
+    <p class="mute" id="count"></p>
+    <div class="row"><button class="primary" id="dl">Download CSV</button><button id="copy">Copy URLs</button></div>
+    <p class="mute" style="margin-top:10px">In Google Ads, open your YouTube campaign, go to Content, then Placements, add placements and paste the URLs. Video and channel links are both accepted. Menu names can differ slightly between accounts.</p>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
